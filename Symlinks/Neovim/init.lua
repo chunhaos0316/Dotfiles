@@ -164,7 +164,6 @@ require("lazy").setup({
           db_file = "./GTAGS",
           exec = "gtags-cscope",
           picker = "telescope",
-          auto_refresh = true,
         }
       })
   end,
@@ -376,6 +375,7 @@ require("lazy").setup({
 
 -- Keymap
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR><Esc>', { desc = "Disable highlight" })
+vim.keymap.set('n', '<F5>', '<cmd>GtagsUpdate<CR>', { desc = "Update GTAGS database" })
 
 
 
@@ -445,3 +445,66 @@ vim.api.nvim_create_autocmd("QuitPre", {
     end
   end,
 })
+
+-- Incrementally update GNU Global (GTAGS) database in the background
+local gtags_updating = false
+
+local function run_gtags_update(args, start_dir, notify)
+  if vim.fn.executable("global") ~= 1 then
+    if notify then
+      vim.notify("global executable not found", vim.log.levels.WARN)
+    end
+    return
+  end
+
+  local gtags = vim.fs.find("GTAGS", { upward = true, path = start_dir, type = "file" })[1]
+  if not gtags then
+    if notify then
+      vim.notify("No GTAGS file found", vim.log.levels.WARN)
+    end
+    return
+  end
+
+  if gtags_updating then
+    if notify then
+      vim.notify("GTAGS update already in progress", vim.log.levels.INFO)
+    end
+    return
+  end
+
+  local root = vim.fs.dirname(gtags)
+  local cmd = vim.list_extend({ "global", "-u" }, args)
+  gtags_updating = true
+
+  vim.system(cmd, { cwd = root, text = true }, function(obj)
+    gtags_updating = false
+    if not notify and obj.code == 0 then
+      return
+    end
+    vim.schedule(function()
+      if obj.code == 0 then
+        vim.notify("GTAGS updated", vim.log.levels.INFO)
+      else
+        local err = vim.trim(obj.stderr or "")
+        local msg = err ~= "" and err or ("exit code " .. obj.code)
+        vim.notify("GTAGS update failed: " .. msg, vim.log.levels.WARN)
+      end
+    end)
+  end)
+end
+
+vim.api.nvim_create_autocmd("BufWritePost", {
+  pattern = { "*.c", "*.h", "*.cpp", "*.hpp", "*.cc", "*.hh", "*.cxx", "*.hxx", "*.S", "*.s" },
+  callback = function(ev)
+    if vim.bo[ev.buf].buftype ~= "" or ev.file == "" then
+      return
+    end
+    run_gtags_update({ "--single-update", ev.file }, vim.fs.dirname(ev.file), false)
+  end,
+})
+
+vim.api.nvim_create_user_command("GtagsUpdate", function()
+  local buf_path = vim.api.nvim_buf_get_name(0)
+  local start_dir = (buf_path ~= "" and vim.fs.dirname(buf_path)) or vim.fn.getcwd()
+  run_gtags_update({}, start_dir, true)
+end, { desc = "Incrementally update GTAGS database" })
