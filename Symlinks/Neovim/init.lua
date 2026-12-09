@@ -78,7 +78,27 @@ require("lazy").setup({
   "nvim-treesitter/nvim-treesitter",
 
   -- nvim-lspconfig
-  "neovim/nvim-lspconfig",
+  {
+    "neovim/nvim-lspconfig",
+    config = function()
+      vim.lsp.config("clangd", {
+        cmd = {
+          "clangd",
+          "--background-index",
+          "--clang-tidy",
+          "--header-insertion=never",
+        },
+      })
+      vim.lsp.enable("clangd")
+
+      vim.api.nvim_create_autocmd("LspAttach", {
+        callback = function(ev)
+          vim.keymap.set("n", "gd", vim.lsp.buf.definition, { buffer = ev.buf, desc = "Go to definition" })
+          vim.keymap.set("n", "gD", vim.lsp.buf.declaration, { buffer = ev.buf, desc = "Go to declaration" })
+        end,
+      })
+    end,
+  },
 
   -- snacks.nvim
   {
