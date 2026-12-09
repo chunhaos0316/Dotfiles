@@ -375,11 +375,21 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "gitsigns-blame",
+  callback = function(ev)
+    local win = vim.fn.bufwinid(ev.buf)
+    if win ~= -1 then
+      vim.api.nvim_win_set_width(win, 30)
+    end
+  end,
+})
+
 vim.api.nvim_create_autocmd("QuitPre", {
   callback = function()
     local cur_win = vim.api.nvim_get_current_win()
     local cur_ft = vim.api.nvim_get_option_value("filetype", { buf = vim.api.nvim_win_get_buf(cur_win) })
-    if cur_ft == "aerial" or cur_ft == "snacks_picker_list" or cur_ft == "snacks_picker_input" or cur_ft == "snacks_layout_box" then
+    if cur_ft == "aerial" or cur_ft == "gitsigns-blame" or cur_ft == "snacks_picker_list" or cur_ft == "snacks_picker_input" or cur_ft == "snacks_layout_box" then
       return
     end
 
