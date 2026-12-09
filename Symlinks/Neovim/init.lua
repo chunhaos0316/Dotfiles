@@ -394,6 +394,13 @@ vim.opt.smartcase = true          -- Case sensitive when there is upper case in 
 
 -- 6. AutoCMD
 vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "c", "cpp" },
+  callback = function(ev)
+    pcall(vim.treesitter.start, ev.buf)
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
   pattern = "make",
   callback = function()
     vim.opt_local.expandtab = false
