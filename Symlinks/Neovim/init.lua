@@ -54,7 +54,7 @@ require("lazy").setup({
     keys = {
         { "<leader>bn", "<cmd>BufferLineCycleNext<CR>", desc = "Buffer next" },
         { "<leader>bp", "<cmd>BufferLineCyclePrev<CR>", desc = "Buffer previous" },
-        { "<leader>bc", "<cmd>Bdelete<CR>", desc = "Close current Buffer" },
+        { "<leader>bc", function() Snacks.bufdelete() end, desc = "Close current Buffer" },
         { "<leader>br", "<cmd>BufferLineCloseRight<CR>", desc = "Close all buffers on the right" },
     },
     config = function()
@@ -80,70 +80,61 @@ require("lazy").setup({
   -- nvim-lspconfig
   "neovim/nvim-lspconfig",
 
-  -- telescope.nvim
+  -- snacks.nvim
   {
-    "nvim-telescope/telescope.nvim",
-    branch = "0.1.x",
-    dependencies = {
-      "nvim-lua/plenary.nvim",
-      {
-        "nvim-telescope/telescope-fzf-native.nvim",
-        build = "make",
+    "folke/snacks.nvim",
+    priority = 1000,
+    lazy = false,
+    opts = {
+      bufdelete = { enabled = true },
+      explorer = { enabled = true },
+      indent = {
+        enabled = true,
+        indent = {
+          char = "¦", -- ("|" or "¦")
+        },
       },
-    },
-
-    keys = {
-      { "<leader>ff", "<cmd>Telescope find_files<CR>",  desc = "Find files" },
-      { "<leader>fg", "<cmd>Telescope live_grep<CR>",   desc = "Live grep" },
-      { "<leader>fb", "<cmd>Telescope buffers<CR>",     desc = "Find buffers" },
-      { "<leader>fh", "<cmd>Telescope help_tags<CR>",   desc = "Help tags" },
-      { "<leader>fr", "<cmd>Telescope resume<CR>",      desc = "Resume last telescope search" },
-      { "<leader>fp", "<cmd>Telescope pickers<CR>",     desc = "Display telescope search history" },
-    },
-
-    config = function()
-      local telescope = require("telescope")
-      local actions   = require("telescope.actions")
-
-      telescope.setup({
-        defaults = {
-          mappings = {
-            i = {
-              ["<C-k>"] = actions.move_selection_previous,
-              ["<C-j>"] = actions.move_selection_next,
-              ["<C-q>"] = actions.send_selected_to_qflist + actions.open_qflist,
-              ["<Esc>"] = actions.close,
+      picker = {
+        win = {
+          input = {
+            keys = {
+              ["<C-k>"] = { "list_up", mode = { "i", "n" } },
+              ["<C-j>"] = { "list_down", mode = { "i", "n" } },
+              ["<C-q>"] = { "qflist", mode = { "i", "n" } },
+              ["<Esc>"] = { "close", mode = { "i", "n" } },
             },
           },
-
-          file_ignore_patterns = {
-            "node_modules",
-            ".git/",
-            "%.o",
-            "%.a",
-            "%.out",
-          },
-
-          cache_picker = {
-            num_pickers = 5,
-          },
         },
-
-        pickers = {
-          find_files = {
+        sources = {
+          files = {
             hidden = true,
+            exclude = { "node_modules", ".git", "*.o", "*.a", "*.out" },
           },
-          live_grep = {
-            additional_args = function()
-              return { "--hidden" }
-            end,
+          grep = {
+            hidden = true,
+            exclude = { "node_modules", ".git", "*.o", "*.a", "*.out" },
+          },
+          explorer = {
+            hidden = true,
+            layout = {
+              layout = {
+                position = "right",
+                width = 30,
+              },
+            },
           },
         },
-      })
-
-      -- Load fzf native extension if available
-      pcall(telescope.load_extension, "fzf")
-    end,
+      },
+    },
+    keys = {
+      { "<leader>ff", function() Snacks.picker.files() end,   desc = "Find files" },
+      { "<leader>fg", function() Snacks.picker.grep() end,    desc = "Live grep" },
+      { "<leader>fb", function() Snacks.picker.buffers() end, desc = "Find buffers" },
+      { "<leader>fh", function() Snacks.picker.help() end,    desc = "Help tags" },
+      { "<leader>fr", function() Snacks.picker.resume() end,  desc = "Resume last picker" },
+      { "<leader>fp", function() Snacks.picker.pickers() end, desc = "Display pickers" },
+      { "<F8>",       function() Snacks.explorer() end,       desc = "Explorer toggle" },
+    },
   },
 
   -- cscope_maps.nvim
@@ -151,7 +142,7 @@ require("lazy").setup({
     "dhananjaylatkar/cscope_maps.nvim",
     event = "BufReadPost",
     dependencies = {
-        "nvim-telescope/telescope.nvim",
+      "folke/snacks.nvim",
     },
 
     config = function()
@@ -163,39 +154,8 @@ require("lazy").setup({
         cscope = {
           db_file = "./GTAGS",
           exec = "gtags-cscope",
-          picker = "telescope",
+          picker = "snacks",
         }
-      })
-  end,
-  },
-
-  -- neo-tree
-  {
-    "nvim-neo-tree/neo-tree.nvim",
-    branch = "v3.x",
-    dependencies = {
-        "nvim-lua/plenary.nvim",
-        "nvim-tree/nvim-web-devicons",
-        "MunifTanjim/nui.nvim",
-    },
-
-    keys = {
-        { "<F8>", ":Neotree toggle<CR>", silent = true },
-    },
-
-    config = function()
-      require("neo-tree").setup({
-        window = {
-          position = "right",
-          width = 30,
-        },
-
-        filesystem = {
-          filtered_items = {
-            visible = true,
-            hide_dotfiles = false,
-          },
-        },
       })
     end,
   },
@@ -303,21 +263,6 @@ require("lazy").setup({
     end,
   },
 
-  -- Indent-blankline
-  {
-    "lukas-reineke/indent-blankline.nvim",
-    main = "ibl",
-    opts = {
-      indent = {
-        char = "¦", -- ("|" or "¦")
-      },
-
-      whitespace = {
-        remove_blankline_trail = false,
-      },
-    },
-  },
-
   -- Tokyonight Colorscheme
   {
     "folke/tokyonight.nvim",
@@ -414,16 +359,30 @@ vim.api.nvim_create_autocmd("FileType", {
   pattern = { "c", "cpp" },
   once = true,
   callback = function()
-    require("lazy").load({ plugins = { "neo-tree.nvim", "aerial.nvim" } })
-    vim.cmd("Neotree show")
-    vim.cmd("wincmd p")
-
-    vim.cmd("AerialOpen")
+    local main_win = vim.api.nvim_get_current_win()
+    vim.schedule(function()
+      if not vim.api.nvim_win_is_valid(main_win) then
+        return
+      end
+      vim.api.nvim_set_current_win(main_win)
+      require("lazy").load({ plugins = { "aerial.nvim" } })
+      Snacks.explorer.open({ focus = false })
+      vim.cmd("AerialOpen!")
+      if vim.api.nvim_win_is_valid(main_win) then
+        vim.api.nvim_set_current_win(main_win)
+      end
+    end)
   end,
 })
 
 vim.api.nvim_create_autocmd("QuitPre", {
   callback = function()
+    local cur_win = vim.api.nvim_get_current_win()
+    local cur_ft = vim.api.nvim_get_option_value("filetype", { buf = vim.api.nvim_win_get_buf(cur_win) })
+    if cur_ft == "aerial" or cur_ft == "snacks_picker_list" or cur_ft == "snacks_picker_input" or cur_ft == "snacks_layout_box" then
+      return
+    end
+
     -- Get all current windows on the screen
     local invalid_win = {}
     local wins = vim.api.nvim_list_wins()
@@ -433,8 +392,8 @@ vim.api.nvim_create_autocmd("QuitPre", {
       local buf = vim.api.nvim_win_get_buf(win)
       local ft = vim.api.nvim_get_option_value("filetype", { buf = buf })
 
-      -- Check if the window is Neo-tree or Aerial
-      if ft == "neo-tree" or ft == "aerial" then
+      -- Check if the window is Snacks explorer or Aerial
+      if ft == "snacks_picker_list" or ft == "snacks_picker_input" or ft == "snacks_layout_box" or ft == "aerial" then
         table.insert(invalid_win, win)
       -- Check if it's a regular file (excluding special buffers and empty buffers)
       elseif ft ~= "" and vim.api.nvim_get_option_value("buftype", { buf = buf }) == "" then
@@ -443,11 +402,24 @@ vim.api.nvim_create_autocmd("QuitPre", {
     end
 
     -- If only 1 regular file is left (the one you are currently closing)
-    -- and there are remaining Neo-tree or Aerial windows, close them as well
+    -- and there are remaining Snacks explorer or Aerial windows, close them as well
     if c_file_count <= 1 then
+      if Snacks and Snacks.picker then
+        for _, picker in ipairs(Snacks.picker.get({ source = "explorer" })) do
+          pcall(function()
+            if picker.layout and not picker.layout.closed then
+              picker.layout:close()
+            end
+            picker:close()
+          end)
+        end
+      end
+
       for _, win in ipairs(invalid_win) do
-        -- Safely close the remaining plugin windows
-        pcall(vim.api.nvim_win_close, win, true)
+        if vim.api.nvim_win_is_valid(win) then
+          -- Safely close the remaining plugin windows
+          pcall(vim.api.nvim_win_close, win, true)
+        end
       end
     end
   end,
